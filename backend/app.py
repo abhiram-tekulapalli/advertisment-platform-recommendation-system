@@ -13,8 +13,17 @@ from flask_cors import CORS
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "model"
 
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "ALLOWED_ORIGINS", "http://127.0.0.1:5500,http://localhost:5500"
+    ).split(",")
+    if o.strip()
+]
+
+
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={r"/predict": {"origins": ALLOWED_ORIGINS}})
 
 rf_model = joblib.load(MODEL_DIR / "random_forest_model.pkl")
 feature_encoders = joblib.load(MODEL_DIR / "feature_encoders.pkl")
@@ -67,21 +76,38 @@ def home():
     return "Backend with ML model loaded successfully!"
 
 
+def read_category(data, key):
+    value = str(data[key])
+    if value not in feature_encoders[key].classes_:
+        raise ValueError(f"Unknown {key}: {value}")
+    return value
+
+
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get("ALLOWED_ORIGINS", "http://127.0.0.1:5500,http://localhost:5500").split(",")
+    if o.strip()
+]
+
+
 @app.route("/predict", methods=["POST"])
 def predict():
     data = request.get_json(silent=True)
 
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+
     try:
-        if data["product_category"] == "Skin Care":
+        if data.get("product_category") == "Skin Care":
             data["product_category"] = "Skincare"
 
-        if data["product_category"] == "Apps and Websites":
+        if data.get("product_category") == "Apps and Websites":
             data["product_category"] = "App & Websites"
 
-        product_category = data["product_category"]
+        product_category = read_category(data, "product_category")
         age = int(data["age"])
-        target_geography = data["target_geography"]
-        brand_awareness = data["brand_awareness"]
+        target_geography = read_category(data, "target_geography")
+        brand_awareness = read_category(data, "brand_awareness")
         price = int(data["price"])
         budget = int(data["budget"])
 
@@ -116,13 +142,11 @@ def predict():
             }
         )
 
-    except Exception as e:
+    except (KeyError, TypeError, ValueError) as e:
         return jsonify({"error": str(e)}), 400
-
-
-@app.route("/predict", methods=["OPTIONS"])
-def predict_preflight():
-    return "", 204
+    except Exception:
+        app.logger.exception("prediction failed")
+        return jsonify({"error": "Internal error while generating a recommendation"}), 500
 
 
 if __name__ == "__main__":
