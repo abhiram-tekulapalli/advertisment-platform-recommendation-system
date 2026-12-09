@@ -1,16 +1,24 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
+import os
+from pathlib import Path
+
 import joblib
 import pandas as pd
 
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+
+
+MODEL_DIR = Path(__file__).resolve().parent.parent / "model"
 
 app = Flask(__name__)
 CORS(app)
 
-rf_model = joblib.load("model/random_forest_model.pkl")
-feature_encoders = joblib.load("model/feature_encoders.pkl")
-target_encoder = joblib.load("model/target_encoder.pkl")
+rf_model = joblib.load(MODEL_DIR / "random_forest_model.pkl")
+feature_encoders = joblib.load(MODEL_DIR / "feature_encoders.pkl")
+target_encoder = joblib.load(MODEL_DIR / "target_encoder.pkl")
 
 
 def map_age_to_group(age):
@@ -61,14 +69,14 @@ def home():
 
 @app.route("/predict", methods=["POST"])
 def predict():
-    data = request.get_json()
+    data = request.get_json(silent=True)
 
-    if data["product_category"] == "Skin Care":
-        data["product_category"] = "Skincare"
-
-    if data["product_category"] == "Apps and Websites":
-        data["product_category"] = "App & Websites"
     try:
+        if data["product_category"] == "Skin Care":
+            data["product_category"] = "Skincare"
+
+        if data["product_category"] == "Apps and Websites":
+            data["product_category"] = "App & Websites"
 
         product_category = data["product_category"]
         age = int(data["age"])
@@ -112,5 +120,10 @@ def predict():
         return jsonify({"error": str(e)}), 400
 
 
+@app.route("/predict", methods=["OPTIONS"])
+def predict_preflight():
+    return "", 204
+
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

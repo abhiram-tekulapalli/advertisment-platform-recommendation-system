@@ -40,13 +40,16 @@ const app = {
             });
 
             const data = await res.json();
+            if (!res.ok || data.recommended_platform === undefined) {
+                throw new Error(data.error || `Request failed (${res.status})`);
+            }
             resultValue.innerText = data.recommended_platform;
             resultMsg.innerText = "Prediction successful.";
             resultBox.classList.add("show");
 
         } catch (err) {
             resultValue.innerText = "Error";
-            resultMsg.innerText = "Backend not reachable.";
+            resultMsg.innerText = err.message || "Backend not reachable.";
             resultBox.classList.add("show");
         }
 
