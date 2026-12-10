@@ -1,7 +1,11 @@
-flask
-flask-cors
-pandas
-numpy
-scikit-learn
-joblib
+# Pinned to the stack the committed pickles were produced on.
+# model/*.pkl were trained with scikit-learn 1.6.1; loading them under a
+# different major version raises InconsistentVersionWarning and may change
+# predictions, so do not loosen scikit-learn without retraining.
+flask==3.1.3
+flask-cors==6.0.2
+pandas==3.0.1
+numpy==2.4.2
+scikit-learn==1.6.1
+joblib==1.5.3
 

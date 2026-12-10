@@ -870,7 +870,7 @@
                     <div class="workflow-item">
                         <span class="workflow-title">2. Requirement Analysis</span>
                         <span class="workflow-desc">Defined core parameters (Age, Budget, Geography) and target
-                            platforms (Instagram, LinkedIn, etc.).</span>
+                            platforms (Instagram, Search Engines, OTT, etc.).</span>
                     </div>
 
                     <div class="workflow-item">
@@ -892,26 +892,26 @@
 
                     <div class="workflow-item">
                         <span class="workflow-title">6. Feature Engineering</span>
-                        <span class="workflow-desc">Encoded categorical variables (One-Hot Encoding) and scaled
-                            numerical inputs for model compatibility.</span>
+                        <span class="workflow-desc">Encoded categorical variables (ordinal LabelEncoder per feature) —
+                            no numeric scaling is applied.</span>
                     </div>
 
                     <div class="workflow-item">
                         <span class="workflow-title">7. Model Selection</span>
-                        <span class="workflow-desc">Evaluated multiple algorithms (logistic regression) before selecting
-                            Random Forest for highest accuracy.</span>
+                        <span class="workflow-desc">Evaluated a logistic regression baseline before selecting
+                            Random Forest as the shipped model.</span>
                     </div>
 
                     <div class="workflow-item">
                         <span class="workflow-title">8. Model Training</span>
-                        <span class="workflow-desc">Trained the classifier on 80% of the dataset and tuned
-                            hyperparameters for optimal performance.</span>
+                        <span class="workflow-desc">Trained on 80% of the synthetic dataset. Held-out scores are not
+                            committed to this repository.</span>
                     </div>
 
                     <div class="workflow-item">
                         <span class="workflow-title">9. Model Evaluation</span>
-                        <span class="workflow-desc">Validated model using the testing set, achieving 94.8% accuracy and
-                            high F1-scores.</span>
+                        <span class="workflow-desc">The training and evaluation scripts are not part of this repository,
+                            so no held-out accuracy is reported here.</span>
                     </div>
 
                     <div class="workflow-item">
@@ -942,23 +942,23 @@
                         style="list-style-type: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
                         <li
                             style="display: flex; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem;">
-                            <span style="color:var(--text-muted); font-weight: 500;">Accuracy</span>
-                            <strong style="color:var(--primary); font-size: 1.1rem;">94.8%</strong>
+                            <span style="color:var(--text-muted); font-weight: 500;">Model</span>
+                            <strong style="color:var(--primary); font-size: 1.1rem;">Random Forest</strong>
                         </li>
                         <li
                             style="display: flex; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem;">
-                            <span style="color:var(--text-muted); font-weight: 500;">Precision</span>
-                            <strong style="color:var(--primary); font-size: 1.1rem;">95%</strong>
+                            <span style="color:var(--text-muted); font-weight: 500;">Trees</span>
+                            <strong style="color:var(--primary); font-size: 1.1rem;">200</strong>
                         </li>
                         <li
                             style="display: flex; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem;">
-                            <span style="color:var(--text-muted); font-weight: 500;">Recall</span>
-                            <strong style="color:var(--primary); font-size: 1.1rem;">95%</strong>
+                            <span style="color:var(--text-muted); font-weight: 500;">Classes</span>
+                            <strong style="color:var(--primary); font-size: 1.1rem;">10 platforms</strong>
                         </li>
                         <li
                             style="display: flex; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.75rem;">
-                            <span style="color:var(--text-muted); font-weight: 500;">F1-Score</span>
-                            <strong style="color:var(--primary); font-size: 1.1rem;">95%</strong>
+                            <span style="color:var(--text-muted); font-weight: 500;">Encoding</span>
+                            <strong style="color:var(--primary); font-size: 1.1rem;">LabelEncoder</strong>
                         </li>
                     </ul>
                 </div>

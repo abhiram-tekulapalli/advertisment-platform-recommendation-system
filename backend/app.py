@@ -1,33 +1,47 @@
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-
+import math
 import os
 from pathlib import Path
 
 import joblib
 import pandas as pd
-
-from flask import Flask, request, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "model"
 
-ALLOWED_ORIGINS = [
-    o.strip()
-    for o in os.environ.get(
-        "ALLOWED_ORIGINS", "http://127.0.0.1:5500,http://localhost:5500"
-    ).split(",")
-    if o.strip()
-]
 
+def _parse_origins():
+    return [
+        o.strip()
+        for o in os.environ.get(
+            "ALLOWED_ORIGINS", "http://127.0.0.1:5500,http://localhost:5500"
+        ).split(",")
+        if o.strip()
+    ]
+
+
+ALLOWED_ORIGINS = _parse_origins()
 
 app = Flask(__name__)
 CORS(app, resources={r"/predict": {"origins": ALLOWED_ORIGINS}})
 
-rf_model = joblib.load(MODEL_DIR / "random_forest_model.pkl")
-feature_encoders = joblib.load(MODEL_DIR / "feature_encoders.pkl")
-target_encoder = joblib.load(MODEL_DIR / "target_encoder.pkl")
+
+def _load_artifacts():
+    try:
+        return (
+            joblib.load(MODEL_DIR / "random_forest_model.pkl"),
+            joblib.load(MODEL_DIR / "feature_encoders.pkl"),
+            joblib.load(MODEL_DIR / "target_encoder.pkl"),
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"Could not load model artifacts from {MODEL_DIR}. "
+            "See README 'Model artifacts' for how to regenerate them."
+        ) from exc
+
+
+rf_model, feature_encoders, target_encoder = _load_artifacts()
 
 
 def map_age_to_group(age):
@@ -44,28 +58,30 @@ def map_age_to_group(age):
 
 
 def map_price_to_category(price):
-    if 1 <= price <= 9:
+    # Bands use an exclusive upper bound so fractional values fall in a band
+    # rather than into the gap between 9 and 10 (9.99 belongs to "1-9").
+    if price < 10:
         return "1-9"
-    elif 10 <= price <= 99:
+    elif price < 100:
         return "10-99"
-    elif 100 <= price <= 999:
+    elif price < 1000:
         return "100-999"
-    elif 1000 <= price <= 9999:
+    elif price < 10000:
         return "1000-9999"
-    elif 10000 <= price <= 99999:
+    elif price < 100000:
         return "10000-99999"
     else:
         raise ValueError("Price out of range")
 
 
 def map_budget_to_category(budget):
-    if 100 <= budget <= 999:
+    if budget < 1000:
         return "100-999"
-    elif 1000 <= budget <= 9999:
+    elif budget < 10000:
         return "1000-9999"
-    elif 10000 <= budget <= 99999:
+    elif budget < 100000:
         return "10000-99999"
-    elif 100000 <= budget <= 999999:
+    elif budget < 1000000:
         return "100000-999999"
     else:
         raise ValueError("Budget out of range")
@@ -77,17 +93,22 @@ def home():
 
 
 def read_category(data, key):
-    value = str(data[key])
+    value = str(data[key]).strip()
     if value not in feature_encoders[key].classes_:
-        raise ValueError(f"Unknown {key}: {value}")
+        allowed = ", ".join(str(c) for c in feature_encoders[key].classes_)
+        raise ValueError(f"Unknown {key}: {value}. Expected one of: {allowed}")
     return value
 
 
-ALLOWED_ORIGINS = [
-    o.strip()
-    for o in os.environ.get("ALLOWED_ORIGINS", "http://127.0.0.1:5500,http://localhost:5500").split(",")
-    if o.strip()
-]
+def read_number(data, key):
+    value = data[key]
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{key} must be a number")
+    if not math.isfinite(value):
+        raise ValueError(f"{key} must be a finite number")
+    if value <= 0:
+        raise ValueError(f"{key} must be greater than zero")
+    return value
 
 
 @app.route("/predict", methods=["POST"])
@@ -105,11 +126,11 @@ def predict():
             data["product_category"] = "App & Websites"
 
         product_category = read_category(data, "product_category")
-        age = int(data["age"])
+        age = read_number(data, "age")
         target_geography = read_category(data, "target_geography")
         brand_awareness = read_category(data, "brand_awareness")
-        price = int(data["price"])
-        budget = int(data["budget"])
+        price = read_number(data, "price")
+        budget = read_number(data, "budget")
 
         age_group = map_age_to_group(age)
         price_category = map_price_to_category(price)
@@ -134,13 +155,7 @@ def predict():
         pred_encoded = rf_model.predict(input_df)
         pred_label = target_encoder.inverse_transform(pred_encoded)[0]
 
-        return jsonify(
-            {
-                "recommended_platform": (
-                    pred_label if pred_label else "No suitable platform found"
-                )
-            }
-        )
+        return jsonify({"recommended_platform": str(pred_label)})
 
     except (KeyError, TypeError, ValueError) as e:
         return jsonify({"error": str(e)}), 400

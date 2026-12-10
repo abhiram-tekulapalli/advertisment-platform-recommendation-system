@@ -1,4 +1,6 @@
-const BASE_API_URL = "http://127.0.0.1:5000";
+// Same-origin by default; set window.API_BASE_URL before this script when the
+// API is served from a different host than the static frontend.
+const BASE_API_URL = window.API_BASE_URL ?? "http://127.0.0.1:5000";
 
 const app = {
 
@@ -31,6 +33,17 @@ const app = {
             price: Number(document.getElementById("price").value),
             budget: Number(document.getElementById("budget").value)
         };
+
+        const numericFields = ["age", "price", "budget"];
+        const badField = numericFields.find(f => !Number.isFinite(payload[f]));
+        if (badField) {
+            resultValue.innerText = "Error";
+            resultMsg.innerText = `Enter a valid number for ${badField}.`;
+            resultBox.classList.add("show");
+            submitBtn.disabled = false;
+            submitBtn.innerText = "Get Recommendation";
+            return;
+        }
 
         try {
             const res = await fetch(`${BASE_API_URL}/predict`, {
